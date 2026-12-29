@@ -11,31 +11,60 @@
   try { save = JSON.parse(localStorage.getItem('zarzal-save')) || {}; } catch {}
   const saveKey = (i, hard) => GARDENS[i].id + (hard ? '-dificil' : '');
 
+  // Una partida en curso por jardín y dificultad: { clave: { at, game } }
+  let runs = {};
+  try { runs = JSON.parse(localStorage.getItem('zarzal-runs')) || {}; } catch {}
+  function writeRuns() { try { localStorage.setItem('zarzal-runs', JSON.stringify(runs)); } catch {} }
+  function saveRun() {
+    if (!game || game.state !== 'play') return;
+    const k = saveKey(game.gardenIndex, game.hard);
+    if (game.wave || game.plants.length) runs[k] = { at: Date.now(), game: game.toJSON() };
+    else delete runs[k];
+    writeRuns();
+  }
+  function dropRun(i, hard) { delete runs[saveKey(i, hard)]; writeRuns(); }
+  const savedRun = (i, hard) => Z.Game.restore(runs[saveKey(i, hard)]?.game);
+  const waveText = (g) => `oleada ${g.wave} de ${g.garden.waves.length}`;
+
   function menu() {
+    saveRun();
     game = null;
+    const last = GARDENS.flatMap((_, i) => [false, true].map((h) => ({ i, h, at: runs[saveKey(i, h)]?.at || 0, g: savedRun(i, h) })))
+      .filter((r) => r.g).sort((a, b) => b.at - a.at)[0];
+    $('resume').hidden = !last;
+    if (last) {
+      $('resume').textContent = `Continuar: ${last.g.garden.name}${last.h ? ' (difícil)' : ''}, ${waveText(last.g)}`;
+      $('resume').onclick = () => open(last.i, last.h);
+    }
     $('menu').hidden = false; $('game').hidden = true;
     const hard = $('hard').checked;
     $('gardens').replaceChildren(...GARDENS.map((g, i) => {
       const b = document.createElement('button');
-      const open = i === 0 || save[saveKey(i - 1, false)] || save[saveKey(i - 1, true)];
+      const run = savedRun(i, hard);
+      const unlocked = i === 0 || run || save[saveKey(i - 1, false)] || save[saveKey(i - 1, true)];
       const stars = save[saveKey(i, hard)] || 0;
       b.className = 'garden';
-      b.disabled = !open;
-      b.innerHTML = `<canvas></canvas><div><h2>${g.name}</h2><p>${g.note}</p><span class="best">${!open ? 'Completa el jardín anterior' : stars ? `Superado: ${stars} de 3 flores` : `${g.waves.length} oleadas`}</span></div>`;
+      b.disabled = !unlocked;
+      b.innerHTML = `<canvas></canvas><div><h2>${g.name}</h2><p>${g.note}</p><span class="best">${!unlocked ? 'Completa el jardín anterior' : run ? `En curso: ${waveText(run)}` : stars ? `Superado: ${stars} de 3 flores` : `${g.waves.length} oleadas`}</span></div>`;
       Z.draw.thumb(b.querySelector('canvas'), g);
-      b.onclick = () => start(i, hard);
+      b.onclick = () => open(i, hard);
       return b;
     }));
   }
 
-  function start(i, hard) {
-    game = new Z.Game(i, hard);
-    paused = false; acc = 0; infoKey = '';
+  // Retoma la partida guardada si existe; si no, empieza una nueva
+  function open(i, hard) { start(i, hard, savedRun(i, hard)); }
+
+  function start(i, hard, run = null) {
+    if (!run) dropRun(i, hard);
+    game = run || new Z.Game(i, hard);
+    paused = !!run; // al retomar, el jugador decide cuándo seguir acc = 0; infoKey = '';
     Object.assign(ui, { hover: null, type: 'cardo', preview: null, selected: null, fx: [] });
     $('menu').hidden = true; $('game').hidden = false; $('end').hidden = true;
     $('gname').textContent = game.garden.name + (hard ? ' (difícil)' : '');
-    $('pause').textContent = 'Pausa';
+    $('pause').textContent = paused ? 'Seguir' : 'Pausa';
     resize(); refresh();
+    if (run) toast('Partida recuperada. Pulsa Seguir');
   }
 
   function resize() {
@@ -100,11 +129,14 @@
   addEventListener('pointerdown', () => Z.audio.unlock());
   addEventListener('keydown', () => Z.audio.unlock());
   addEventListener('resize', resize);
-  document.addEventListener('visibilitychange', () => { if (document.hidden && game && !paused) togglePause(); });
+  document.addEventListener('visibilitychange', () => { if (!document.hidden || !game) return; if (!paused) togglePause(); saveRun(); });
+  addEventListener('pagehide', saveRun);
+  setInterval(saveRun, 3000); // por si el navegador se cierra de golpe
 
   function next() { game.callWave(); }
   $('next').onclick = next;
   $('back').onclick = menu;
+  $('restart').onclick = () => { if (confirm('¿Empezar este jardín desde la primera oleada? Se borrará la partida en curso.')) start(game.gardenIndex, game.hard); };
   $('pause').onclick = togglePause;
   $('speed').onclick = cycleSpeed;
   $('mute').onclick = toggleMute;
@@ -164,6 +196,7 @@
   function finish() {
     const won = game.state === 'won', i = game.gardenIndex, hard = game.hard;
     Z.audio.play(won ? 'won' : 'lost');
+    dropRun(i, hard);
     if (won) {
       const k = saveKey(i, hard);
       save[k] = Math.max(save[k] || 0, game.stars());
@@ -172,7 +205,7 @@
     const el = $('end'), more = won && i + 1 < GARDENS.length;
     el.innerHTML = `<h2>${won ? 'El jardín florece' : 'Se comieron la flor'}</h2><p>${won ? `${game.stars()} de 3 flores. Te quedaron ${game.lives} de ${game.maxLives} vidas.` : `Llegaste a la oleada ${game.wave} de ${game.garden.waves.length}.`} Eliminaste ${game.kills} plagas.</p><div>${more ? '<button id="go">Siguiente jardín</button>' : ''}<button id="again">Jugar de nuevo</button><button id="exit">Jardines</button></div>`;
     el.hidden = false;
-    if (more) $('go').onclick = () => start(i + 1, hard);
+    if (more) $('go').onclick = () => open(i + 1, hard);
     $('again').onclick = () => start(i, hard);
     $('exit').onclick = menu;
   }

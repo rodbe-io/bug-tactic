@@ -38,3 +38,21 @@ test('las defensas de suelo no tocan a las voladoras', () => {
 test('el primer jardín se puede ganar', () => {
   assert.ok([1, 2, 3, 4, 5, 6].some((s) => play(0, false, s).state === 'won'));
 });
+test('una partida guardada se retoma igual y sigue siendo la misma', () => {
+  const g = new Z.Game(1); g.money = 300;
+  for (const [t, x, y] of [['cardo', 5, 3], ['menta', 6, 4], ['calabaza', 5, 10], ['seto', 7, 3]]) assert.ok(g.build(t, x, y).ok);
+  g.upgrade(g.plants[0]); g.callWave(); run(g, 5);
+  while (g.shots.length) g.update(1 / 60);
+  const r = Z.Game.restore(JSON.parse(JSON.stringify(g)));
+  assert.ok(g.pests.length && g.queue.length);
+  assert.deepEqual(r.toJSON(), g.toJSON());
+  run(g, 40); run(r, 40);
+  assert.deepEqual(r.toJSON(), g.toJSON());
+});
+test('conserva la espera infinita antes de la primera oleada', () => {
+  const g = new Z.Game(0); g.build('cardo', 5, 7);
+  assert.equal(Z.Game.restore(JSON.parse(JSON.stringify(g))).timer, Infinity);
+});
+test('un guardado dañado se ignora', () => {
+  for (const d of [undefined, null, {}, { v: 1, garden: 'parterre' }, { v: 99, garden: 'parterre' }]) assert.equal(Z.Game.restore(d), null);
+});

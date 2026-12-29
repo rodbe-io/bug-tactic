@@ -7,6 +7,7 @@
   const inside = (x, y) => x >= 0 && y >= 0 && x < COLS && y < ROWS;
   const DIRS = [[1, 0, 1], [-1, 0, 1], [0, 1, 1], [0, -1, 1], [1, 1, 1.414], [1, -1, 1.414], [-1, 1, 1.414], [-1, -1, 1.414]];
   const WAVE_GAP = 24;
+  const SAVE_VERSION = 1; // subir si cambia el formato de la partida guardada
 
   class Game {
     constructor(gardenIndex, hard = false) {
@@ -273,6 +274,33 @@
       this.events.push({ t: 'die', x: e.x, y: e.y, type: e.type, bounty: e.bounty });
       const hatch = PESTS[e.type].hatch || 0;
       for (let i = 0; i < hatch; i++) this.spawn('p', e.scale * 0.5, e.wave, e.x + (i - 0.5) * 0.5, e.y, ...this.garden.goal);
+    }
+
+    // Partida en curso como objeto apto para JSON. Los proyectiles en vuelo se descartan.
+    toJSON() {
+      const { hard, money, lives, wave, time, kills, plants, pests, queue, nextId } = this;
+      return { v: SAVE_VERSION, garden: this.garden.id, hard, money, lives, wave, time, kills, plants, pests, queue, nextId, timer: this.timer < Infinity ? this.timer : null };
+    }
+
+    // Devuelve null si el guardado no sirve (dañado o de otra versión)
+    static restore(data) {
+      try {
+        const i = Z.GARDENS.findIndex((g) => g.id === data.garden);
+        if (data.v !== SAVE_VERSION || i < 0) return null;
+        const { hard, money, lives, wave, time, kills, plants, pests, queue, nextId, timer } = structuredClone(data);
+        if (![money, lives, wave, time, kills, nextId].every(Number.isFinite) || lives <= 0 || wave > Z.GARDENS[i].waves.length) return null;
+        const g = new Game(i, hard);
+        Object.assign(g, { money, lives, wave, time, kills, plants, pests, queue, nextId, timer: timer ?? Infinity });
+        for (const p of plants) {
+          if (!PLANTS[p.type] || !inside(p.x, p.y) || g.solid[idx(p.x, p.y)]) return null;
+          g.solid[idx(p.x, p.y)] = 1;
+          g.at[idx(p.x, p.y)] = p;
+        }
+        if (![...pests, ...queue].every((e) => PESTS[e.type])) return null;
+        g.dist = g.field(g.solid);
+        g.companions();
+        return g;
+      } catch { return null; }
     }
 
     stars() { return this.lives === this.maxLives ? 3 : this.lives >= this.maxLives / 2 ? 2 : 1; }

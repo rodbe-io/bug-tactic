@@ -10,6 +10,7 @@ Abre `index.html` en el navegador.
 - Las plagas buscan el camino más corto hacia la flor. Tus plantas y setos las obligan a rodear, pero nunca puedes cerrar el paso del todo.
 - Las polillas vuelan en línea recta e ignoran el laberinto.
 - Cada especie distinta que toque a una planta le da +12 % de daño.
+- La partida se guarda sola en el navegador, una por jardín y dificultad. Al volver, pulsa **Continuar**; **Reiniciar** la borra y empieza de cero.
 - Vender devuelve el 75 % de lo gastado.
 
 | Tecla | Acción |
