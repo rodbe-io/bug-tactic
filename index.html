@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Zarzal</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><circle cx='16' cy='16' r='14' fill='%23d8472b'/><circle cx='16' cy='16' r='6' fill='%23f4c542'/></svg>">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main id="menu">
+  <header>
+    <h1>Zarzal</h1>
+    <p>La plaga viene por la última flor. Planta tu defensa y haz que el jardín entero sea un laberinto.</p>
+  </header>
+  <div id="gardens"></div>
+  <label class="hard"><input type="checkbox" id="hard"> Modo difícil: plagas 35 % más resistentes</label>
+</main>
+<main id="game" hidden>
+  <div class="bar">
+    <button id="back">Jardines</button>
+    <strong id="gname"></strong>
+    <span class="stat">Vidas <b id="lives"></b></span>
+    <span class="stat">Néctar <b id="money"></b></span>
+    <span class="stat">Oleada <b id="wave"></b></span>
+    <span class="spacer"></span>
+    <button id="pause" title="Espacio">Pausa</button>
+    <button id="speed" title="Tecla V">1×</button>
+    <button id="mute" title="Tecla M">Sonido: sí</button>
+  </div>
+  <div class="field">
+    <div class="board">
+      <canvas id="board"></canvas>
+      <div id="toast" role="status"></div>
+      <div id="end" hidden></div>
+    </div>
+    <aside>
+      <button id="next"></button>
+      <p id="incoming"></p>
+      <div id="shop"></div>
+      <div id="info"></div>
+    </aside>
+  </div>
+</main>
+<script src="src/data.js"></script>
+<script src="src/sim.js"></script>
+<script src="src/draw.js"></script>
+<script src="src/audio.js"></script>
+<script src="src/main.js"></script>
+</body>
+</html>
