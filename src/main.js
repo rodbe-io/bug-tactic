@@ -8,13 +8,13 @@
   const ui = { hover: null, type: null, preview: null, selected: null, fx: [], time: 0, routes: [] };
 
   let save = {};
-  try { save = JSON.parse(localStorage.getItem('zarzal-save')) || {}; } catch {}
+  try { save = JSON.parse(localStorage.getItem('bugtactic-save')) || {}; } catch {}
   const saveKey = (i, hard) => GARDENS[i].id + (hard ? '-dificil' : '');
 
   // Una partida en curso por jardín y dificultad: { clave: { at, game } }
   let runs = {};
-  try { runs = JSON.parse(localStorage.getItem('zarzal-runs')) || {}; } catch {}
-  function writeRuns() { try { localStorage.setItem('zarzal-runs', JSON.stringify(runs)); } catch {} }
+  try { runs = JSON.parse(localStorage.getItem('bugtactic-runs')) || {}; } catch {}
+  function writeRuns() { try { localStorage.setItem('bugtactic-runs', JSON.stringify(runs)); } catch {} }
   function saveRun() {
     if (!game || game.state !== 'play') return;
     const k = saveKey(game.gardenIndex, game.hard);
@@ -202,7 +202,7 @@
     if (won) {
       const k = saveKey(i, hard);
       save[k] = Math.max(save[k] || 0, game.stars());
-      try { localStorage.setItem('zarzal-save', JSON.stringify(save)); } catch {}
+      try { localStorage.setItem('bugtactic-save', JSON.stringify(save)); } catch {}
     }
     const el = $('end'), more = won && i + 1 < GARDENS.length;
     el.innerHTML = `<h2>${won ? 'El jardín florece' : 'Se comieron la flor'}</h2><p>${won ? `${game.stars()} de 3 flores. Te quedaron ${game.lives} de ${game.maxLives} vidas.` : `Llegaste a la oleada ${game.wave} de ${game.garden.waves.length}.`} Eliminaste ${game.kills} plagas.</p><div>${more ? '<button id="go">Siguiente jardín</button>' : ''}<button id="again">Jugar de nuevo</button><button id="exit">Jardines</button></div>`;

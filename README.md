@@ -1,4 +1,4 @@
-# Zarzal
+# Bug Tactic
 
 Tower defense de laberintos para el navegador, en JavaScript puro (Canvas y Web Audio), sin dependencias ni compilación.
 Es un juego original: comparte género con los tower defense de la era Flash, pero el nombre, el arte, las plantas, los jardines y el sonido son propios.

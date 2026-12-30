@@ -3,10 +3,10 @@
   const Z = globalThis.Z;
   let ctx, out;
   const last = {};
-  const read = () => { try { return localStorage.getItem('zarzal-mute') === '1'; } catch { return false; } };
+  const read = () => { try { return localStorage.getItem('bugtactic-mute') === '1'; } catch { return false; } };
   const A = (Z.audio = {
     muted: read(),
-    toggle() { A.muted = !A.muted; try { localStorage.setItem('zarzal-mute', A.muted ? '1' : '0'); } catch {} },
+    toggle() { A.muted = !A.muted; try { localStorage.setItem('bugtactic-mute', A.muted ? '1' : '0'); } catch {} },
     unlock() {
       if (!ctx) { ctx = new AudioContext(); out = ctx.createGain(); out.gain.value = 0.22; out.connect(ctx.destination); }
       if (ctx.state === 'suspended') ctx.resume();
