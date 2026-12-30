@@ -1,0 +1,12 @@
+{
+  "skills": {
+    "game-ui-design": {
+      "commit": "e8dcf4e8737921a10088bd5c9eb65e81f74c051f",
+      "computedHash": "6c2293a16bd99d821145d438665215970fa6c6fd75f578b4990f8237e0f497bb",
+      "skillPath": "skills/game-ui-design/SKILL.md",
+      "source": "omer-metin/skills-for-antigravity",
+      "sourceType": "github"
+    }
+  },
+  "version": 2
+}
