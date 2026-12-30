@@ -58,7 +58,8 @@
   function start(i, hard, run = null) {
     if (!run) dropRun(i, hard);
     game = run || new Z.Game(i, hard);
-    paused = !!run; // al retomar, el jugador decide cuándo seguir acc = 0; infoKey = '';
+    paused = !!run; // al retomar, el jugador decide cuándo seguir
+    acc = 0; infoKey = '';
     Object.assign(ui, { hover: null, type: 'cardo', preview: null, selected: null, fx: [] });
     $('menu').hidden = true; $('game').hidden = false; $('end').hidden = true;
     $('gname').textContent = game.garden.name + (hard ? ' (difícil)' : '');
@@ -133,7 +134,8 @@
   addEventListener('pagehide', saveRun);
   setInterval(saveRun, 3000); // por si el navegador se cierra de golpe
 
-  function next() { game.callWave(); }
+  // Enviar una oleada reanuda el juego: en pausa quedaría en cola sin que saliera ninguna plaga
+  function next() { if (game.callWave() && paused) togglePause(); }
   $('next').onclick = next;
   $('back').onclick = menu;
   $('restart').onclick = () => { if (confirm('¿Empezar este jardín desde la primera oleada? Se borrará la partida en curso.')) start(game.gardenIndex, game.hard); };
