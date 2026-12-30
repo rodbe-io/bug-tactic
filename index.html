@@ -21,24 +21,30 @@
   <div class="bar">
     <button id="back">Jardines</button>
     <strong id="gname"></strong>
-    <span class="stat">Vidas <b id="lives"></b></span>
-    <span class="stat">Néctar <b id="money"></b></span>
-    <span class="stat">Oleada <b id="wave"></b></span>
+    <div class="stats">
+      <span class="stat" id="s-lives"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21C5 16 2 12 2 8.5A5 5 0 0 1 12 6a5 5 0 0 1 10 2.5C22 12 19 16 12 21Z"/></svg>Vidas <b id="lives"></b></span>
+      <span class="stat" id="s-money"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2C8 8 5 11.5 5 15a7 7 0 0 0 14 0c0-3.5-3-7-7-13Z"/></svg>Néctar <b id="money"></b></span>
+      <span class="stat" id="s-wave"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 2h2v2h13l-3 5 3 5H7v8H5Z"/></svg>Oleada <b id="wave"></b></span>
+    </div>
     <span class="spacer"></span>
-    <button id="restart">Reiniciar</button>
-    <button id="pause" title="Espacio">Pausa</button>
-    <button id="speed" title="Tecla V">1×</button>
-    <button id="mute" title="Tecla M">Sonido: sí</button>
+    <div class="controls">
+      <button id="restart">Reiniciar</button>
+      <button id="pause"><span>Pausa</span> <kbd>Espacio</kbd></button>
+      <button id="speed" aria-label="Velocidad"><span>1×</span> <kbd>V</kbd></button>
+      <button id="mute"><span>Sonido: sí</span> <kbd>M</kbd></button>
+    </div>
   </div>
   <div class="field">
     <div class="board">
       <canvas id="board"></canvas>
+      <div id="paused" hidden>En pausa</div>
       <div id="toast" role="status"></div>
       <div id="end" hidden></div>
     </div>
     <aside>
       <button id="next"></button>
-      <p id="incoming"></p>
+      <div id="countdown" aria-hidden="true"><i></i></div>
+      <div id="incoming"></div>
       <div id="shop"></div>
       <div id="info"></div>
     </aside>

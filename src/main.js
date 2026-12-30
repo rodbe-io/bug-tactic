@@ -63,7 +63,7 @@
     Object.assign(ui, { hover: null, type: 'cardo', preview: null, selected: null, fx: [] });
     $('menu').hidden = true; $('game').hidden = false; $('end').hidden = true;
     $('gname').textContent = game.garden.name + (hard ? ' (difícil)' : '');
-    $('pause').textContent = paused ? 'Seguir' : 'Pausa';
+    pauseLabel();
     resize(); refresh();
     if (run) toast('Partida recuperada. Pulsa Seguir');
   }
@@ -93,10 +93,11 @@
     if (p && !game.upgrade(p) && !PLANTS[p.type].wall) toast(p.level >= Z.MAX_LEVEL ? 'Ya está al máximo' : 'Te falta néctar');
   }
   function sell() { if (ui.selected && game.state === 'play') { game.sell(ui.selected); ui.selected = null; refresh(); } }
-  function togglePause() { paused = !paused; $('pause').textContent = paused ? 'Seguir' : 'Pausa'; }
-  function cycleSpeed() { speed = (speed % 3) + 1; $('speed').textContent = speed + '×'; }
+  function pauseLabel() { $('pause').firstElementChild.textContent = paused ? 'Seguir' : 'Pausa'; }
+  function togglePause() { paused = !paused; pauseLabel(); }
+  function cycleSpeed() { speed = (speed % 3) + 1; $('speed').firstElementChild.textContent = speed + '×'; }
   function toggleMute() { Z.audio.toggle(); muteLabel(); }
-  function muteLabel() { $('mute').textContent = 'Sonido: ' + (Z.audio.muted ? 'no' : 'sí'); }
+  function muteLabel() { $('mute').firstElementChild.textContent = 'Sonido: ' + (Z.audio.muted ? 'no' : 'sí'); }
 
   const cell = (ev) => {
     const r = canvas.getBoundingClientRect();
@@ -168,7 +169,7 @@
       const key = ['p', p.id, p.level, p.bonus, cost && game.money >= cost].join();
       if (key === infoKey) return;
       infoKey = key;
-      el.innerHTML = `<h3>${PLANTS[p.type].name}${wall ? '' : `, nivel ${p.level}`}</h3>${wall ? '<p></p>' : `<p>Asociación de cultivos: +${Math.round(p.bonus * 100)} % de daño</p>`}${stats(p.type, p.level, p.bonus)}<div class="acts">${wall ? '' : `<button id="up" ${max || game.money < cost ? 'disabled' : ''}>${max ? 'Nivel máximo' : `Mejorar por ${cost} (U)`}</button>`}<button id="sell">Vender por ${game.refund(p)} (X)</button></div>`;
+      el.innerHTML = `<h3>${PLANTS[p.type].name}${wall ? '' : `, nivel ${p.level}`}</h3>${wall ? '<p></p>' : `<p>Asociación de cultivos: +${Math.round(p.bonus * 100)} % de daño</p>`}${stats(p.type, p.level, p.bonus)}<div class="acts">${wall ? '' : `<button id="up" ${max || game.money < cost ? 'disabled' : ''}>${max ? 'Nivel máximo' : `Mejorar por ${cost} <kbd>U</kbd>`}</button>`}<button id="sell">Vender por ${game.refund(p)} <kbd>X</kbd></button></div>`;
       if (!wall) $('up').onclick = upgrade;
       $('sell').onclick = sell;
     } else {
@@ -180,16 +181,36 @@
         : '<h3>Asociación de cultivos</h3><p>Cada especie distinta que toque a una planta le da +12 % de daño. Los setos no cuentan.</p><p>Toca una planta para mejorarla o venderla.</p>';
     }
   }
+  let nextLabel = '', waveShown = null;
+  function incoming(wave) {
+    if (wave === waveShown) return;
+    waveShown = wave;
+    $('incoming').replaceChildren(...(wave ? ['Próxima:', ...Z.parseWave(wave).map(({ type, n }) => {
+      const el = document.createElement('span');
+      el.className = 'pest';
+      el.innerHTML = `<canvas aria-hidden="true"></canvas><span>${PESTS[type].name} <b>×${n}</b>${PESTS[type].air ? ' (vuela)' : ''}</span>`;
+      Z.draw.pestIcon(el.firstChild, type);
+      return el;
+    })] : []));
+  }
   function hud() {
     $('lives').textContent = game.lives;
     $('money').textContent = game.money;
     $('wave').textContent = `${game.wave}/${game.garden.waves.length}`;
     const n = $('next'), left = game.wavesLeft;
     n.disabled = !left;
-    n.textContent = !left ? 'Última oleada en marcha' : game.wave === 0 ? 'Empezar (N)' : `Enviar ya: +${Math.floor(game.timer / 3)} néctar (${Math.ceil(game.timer)} s)`;
-    $('incoming').textContent = left ? 'Próxima: ' + Z.parseWave(game.garden.waves[game.wave]).map((g) => `${PESTS[g.type].name} ×${g.n}${PESTS[g.type].air ? ' (vuela)' : ''}`).join(', ') : '';
+    const label = !left ? 'Última oleada en marcha' : game.wave === 0 ? 'Empezar <kbd>N</kbd>' : `Enviar ya: +${Math.floor(game.timer / 3)} néctar (${Math.ceil(game.timer)} s) <kbd>N</kbd>`;
+    // Solo si cambia: reescribir en cada cuadro puede tragarse el clic
+    if (label !== nextLabel) n.innerHTML = nextLabel = label;
+    const timed = left && game.timer < Infinity;
+    $('countdown').hidden = !timed;
+    if (timed) $('countdown').firstElementChild.style.transform = `scaleX(${game.timer / Z.WAVE_GAP})`;
+    incoming(left ? game.garden.waves[game.wave] : '');
+    $('s-lives').classList.toggle('low', game.lives <= game.maxLives / 4);
+    $('paused').hidden = !paused || game.state !== 'play';
     for (const b of $('shop').children) {
       b.classList.toggle('sel', b.dataset.type === ui.type);
+      b.setAttribute('aria-pressed', b.dataset.type === ui.type);
       b.classList.toggle('poor', game.money < PLANTS[b.dataset.type].cost);
     }
     info();

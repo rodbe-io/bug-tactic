@@ -5,6 +5,8 @@
   const INK = '#22372d', T = Math.PI * 2;
   const D = (Z.draw = {});
 
+  const calm = globalThis.matchMedia('(prefers-reduced-motion: reduce)');
+
   function blob(c, x, y, rx, ry, fill, rot = 0, stroke = true) {
     c.beginPath(); c.ellipse(x, y, rx, ry, rot, 0, T); c.fillStyle = fill; c.fill(); if (stroke) c.stroke();
   }
@@ -144,6 +146,12 @@
     const c = canvas.getContext('2d'); c.scale(88, 88); c.translate(0.545, 0.545);
     D.plant(c, type, 0, 0, { angle: -0.6 });
   };
+  D.pestIcon = (canvas, type) => {
+    canvas.width = canvas.height = 64;
+    const c = canvas.getContext('2d'), s = 64 / Math.max(PESTS[type].r * 2.9, 0.95);
+    c.scale(s, s); c.translate(32 / s, 32 / s);
+    D.pest(c, { type, x: 0, y: 0, angle: 0, id: 0, hp: 1, max: 1 }, 0);
+  };
   D.thumb = (canvas, g) => {
     canvas.width = COLS * 20; canvas.height = ROWS * 20;
     const c = canvas.getContext('2d'); c.scale(20, 20); D.garden(c, g); D.flower(c, g.goal[0] + 0.5, g.goal[1] + 0.5, 0);
@@ -154,7 +162,7 @@
     c.setTransform(1, 0, 0, 1, 0, 0);
     c.drawImage(bg, 0, 0);
     c.setTransform(scale, 0, 0, scale, scale / 2, scale / 2); // el centro de cada casilla es entero
-    c.setLineDash([0.02, 0.34]); c.lineCap = 'round'; c.lineWidth = 0.12; c.lineDashOffset = -ui.time * 0.7;
+    c.setLineDash([0.02, 0.34]); c.lineCap = 'round'; c.lineWidth = 0.12; c.lineDashOffset = calm.matches ? 0 : -ui.time * 0.7;
     c.strokeStyle = ui.preview?.ok ? '#c93f25' : '#7d6a49';
     for (const r of ui.routes) line(c, ...r.flat());
     c.setLineDash([]);
@@ -178,7 +186,7 @@
       else if (f.t === 'die') {
         c.fillStyle = '#8c2f1d';
         for (let i = 0; i < 6; i++) { const a = i * 1.05 + f.x * 9; c.beginPath(); c.arc(f.x + Math.cos(a) * k * 0.55, f.y + Math.sin(a) * k * 0.55, 0.07 * (1 - k), 0, T); c.fill(); }
-        c.fillStyle = INK; c.font = '600 0.36px system-ui'; c.textAlign = 'center'; c.fillText('+' + f.bounty, f.x, f.y - 0.3 - k * 0.5);
+        c.fillStyle = INK; c.font = '600 0.36px system-ui'; c.textAlign = 'center'; c.lineWidth = 0.09; c.strokeStyle = '#fff'; c.strokeText('+' + f.bounty, f.x, f.y - 0.3 - k * 0.5); c.fillText('+' + f.bounty, f.x, f.y - 0.3 - k * 0.5);
       } else if (f.t === 'leak') { c.strokeStyle = '#c93f25'; c.lineWidth = 0.12; c.beginPath(); c.arc(f.x, f.y, 0.5 + k * 1.2, 0, T); c.stroke(); }
       else if (f.type === 'menta') { c.fillStyle = '#7cc9a455'; c.beginPath(); c.arc(f.x, f.y, f.range * (0.4 + 0.6 * k), 0, T); c.fill(); }
       else if (f.type === 'girasol') { c.strokeStyle = '#f4c542'; c.lineWidth = 0.34 * (1 - k); line(c, f.x, f.y, f.x + Math.cos(f.angle) * f.range, f.y + Math.sin(f.angle) * f.range); }
@@ -192,7 +200,7 @@
     if (ui.type && ui.hover) {
       const [x, y] = ui.hover;
       if (ui.preview?.ok) { ring(x, y, PLANTS[ui.type].range); c.globalAlpha = 0.7; D.plant(c, ui.type, x, y); c.globalAlpha = 1; }
-      else { c.fillStyle = '#c93f2570'; c.fillRect(x - 0.5, y - 0.5, 1, 1); }
+      else { c.fillStyle = '#c93f2570'; c.fillRect(x - 0.5, y - 0.5, 1, 1); c.strokeStyle = INK; c.lineWidth = 0.09; line(c, x - 0.28, y - 0.28, x + 0.28, y + 0.28); line(c, x + 0.28, y - 0.28, x - 0.28, y + 0.28); }
     }
   };
 })();

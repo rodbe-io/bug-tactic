@@ -324,6 +324,7 @@
     }
     return top;
   }
+  Z.WAVE_GAP = WAVE_GAP;
   Z.Game = Game;
   Z.idx = idx;
 })();
